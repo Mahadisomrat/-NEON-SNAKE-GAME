@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cyberpunk Snake Game</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    background:#050510;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    height:100vh;
+    font-family:Arial, sans-serif;
+    overflow:hidden;
+    color:white;
+}
+
+body::before{
+    content:"";
+    position:absolute;
+    width:100%;
+    height:100%;
+    background:radial-gradient(circle,#101030,#050510);
+    z-index:-2;
+}
+
+body::after{
+    content:"";
+    position:absolute;
+    width:200%;
+    height:200%;
+    background:linear-gradient(45deg,transparent,#00ffcc22,transparent,#ff00ff22,transparent);
+    animation:bgMove 10s linear infinite;
+    z-index:-1;
+}
+
+@keyframes bgMove{
+    0%{transform:translate(-25%,-25%) rotate(0deg);}
+    100%{transform:translate(-25%,-25%) rotate(360deg);}
+}
+
+#container{
+    text-align:center;
+}
+
+h1{
+    font-size:50px;
+    margin-bottom:15px;
+    color:#00ffcc;
+    text-shadow:0 0 10px #00ffcc,
+                 0 0 20px #00ffcc,
+                 0 0 40px #00ffcc;
+    letter-spacing:4px;
+}
+
+#scoreBoard{
+    display:flex;
+    justify-content:space-between;
+    width:600px;
+    margin:auto;
+    margin-bottom:15px;
+    font-size:22px;
+}
+
+.panel{
+    background:#111122;
+    border:2px solid #00ffcc;
+    padding:10px 20px;
+    border-radius:12px;
+    box-shadow:0 0 20px #00ffcc55;
+}
+
+canvas{
+    background:#0b0b16;
+    border:4px solid #00ffcc;
+    box-shadow:0 0 30px #00ffcc,
+               0 0 60px #00ffcc55;
+    border-radius:10px;
+}
+
+#startScreen,
+#gameOverScreen{
+    position:absolute;
+    width:100%;
+    height:100%;
+    background:#000000dd;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    flex-direction:column;
+    z-index:10;
+}
+
+.hidden{
+    display:none !important;
+}
+
+.menuTitle{
+    font-size:70px;
+    color:#ff00ff;
+    text-shadow:0 0 20px #ff00ff,
+                 0 0 50px #ff00ff;
+    margin-bottom:20px;
+}
+
+.menuText{
+    margin-bottom:30px;
+    font-size:22px;
+    color:#ccc;
+}
+
+button{
+    padding:15px 40px;
+    border:none;
+    border-radius:12px;
+    background:#00ffcc;
+    color:black;
+    font-size:22px;
+    cursor:pointer;
+    font-weight:bold;
+    transition:0.3s;
+    box-shadow:0 0 20px #00ffcc;
+}
+
+button:hover{
+    transform:scale(1.08);
+    background:#ff00ff;
+    box-shadow:0 0 25px #ff00ff;
+    color:white;
+}
+
+#controls{
+    margin-top:15px;
+    color:#aaa;
+}
+
+</style>
+</head>
+<body>
+
+<div id="startScreen">
+    <div class="menuTitle">NEON SNAKE</div>
+    <div class="menuText">Cyberpunk Arcade Edition</div>
+    <button onclick="startGame()">PLAY GAME</button>
+</div>
+
+<div id="gameOverScreen" class="hidden">
+    <div class="menuTitle">GAME OVER</div>
+    <div class="menuText" id="finalScore">Score: 0</div>
+    <button onclick="restartGame()">RESTART</button>
+</div>
+
+<div id="container">
+
+<h1> NEON SNAKE</h1>
+
+<div id="scoreBoard">
+    <div class="panel">Score: <span id="score">0</span></div>
+    <div class="panel">High Score: <span id="highScore">0</span></div>
+</div>
+
+<canvas id="game" width="600" height="600"></canvas>
+
+<div id="controls">
+    Use Arrow Keys To Move
+</div>
+
+</div>
+
+<script>
+
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+const box = 30;
+const rows = canvas.width / box;
+
+let snake;
+let food;
+let direction;
+let score;
+let speed;
+let game;
+
+let highScore = localStorage.getItem("highscore") || 0;
+document.getElementById("highScore").innerText = highScore;
+
+function init(){
+
+    snake = [
+        {x:10 * box, y:10 * box}
+    ];
+
+    food = randomFood();
+
+    direction = "RIGHT";
+
+    score = 0;
+
+    speed = 120;
+
+    document.getElementById("score").innerText = score;
+}
+
+function randomFood(){
+
+    return {
+        x: Math.floor(Math.random() * rows) * box,
+        y: Math.floor(Math.random() * rows) * box
+    };
+}
+
+function startGame(){
+
+    document.getElementById("startScreen").classList.add("hidden");
+
+    init();
+
+    game = setInterval(draw, speed);
+}
+
+function restartGame(){
+
+    document.getElementById("gameOverScreen").classList.add("hidden");
+
+    init();
+
+    game = setInterval(draw, speed);
+}
+
+function gameOver(){
+
+    clearInterval(game);
+
+    document.getElementById("finalScore").innerText = "Score: " + score;
+
+    document.getElementById("gameOverScreen").classList.remove("hidden");
+}
+
+function drawGrid(){
+
+    for(let i = 0; i < rows; i++){
+
+        for(let j = 0; j < rows; j++){
+
+            ctx.strokeStyle = "#111133";
+            ctx.strokeRect(i * box, j * box, box, box);
+        }
+    }
+}
+
+function draw(){
+
+    ctx.fillStyle = "#0b0b16";
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    drawGrid();
+
+
+    ctx.fillStyle = "#ff0055";
+    ctx.shadowBlur = 25;
+    ctx.shadowColor = "#ff0055";
+
+    ctx.beginPath();
+    ctx.arc(food.x + 15, food.y + 15, 12, 0, Math.PI * 2);
+    ctx.fill();
+
+
+    for(let i = 0; i < snake.length; i++){
+
+        if(i == 0){
+            ctx.fillStyle = "#00ffcc";
+            ctx.shadowColor = "#00ffcc";
+        }
+        else{
+            ctx.fillStyle = "#00ccff";
+            ctx.shadowColor = "#00ccff";
+        }
+
+        ctx.shadowBlur = 20;
+
+        ctx.fillRect(snake[i].x + 2, snake[i].y + 2, box - 4, box - 4);
+    }
+
+    let headX = snake[0].x;
+    let headY = snake[0].y;
+
+    if(direction == "LEFT") headX -= box;
+    if(direction == "UP") headY -= box;
+    if(direction == "RIGHT") headX += box;
+    if(direction == "DOWN") headY += box;
+
+
+    if(headX < 0) headX = canvas.width - box;
+    if(headY < 0) headY = canvas.height - box;
+    if(headX >= canvas.width) headX = 0;
+    if(headY >= canvas.height) headY = 0;
+
+
+    if(headX == food.x && headY == food.y){
+
+        score++;
+
+        document.getElementById("score").innerText = score;
+
+        food = randomFood();
+
+
+        if(speed > 60){
+
+            speed -= 3;
+
+            clearInterval(game);
+            game = setInterval(draw, speed);
+        }
+
+
+        if(score > highScore){
+
+            highScore = score;
+            localStorage.setItem("highscore", highScore);
+            document.getElementById("highScore").innerText = highScore;
+        }
+
+    }else{
+        snake.pop();
+    }
+
+    let newHead = {
+        x: headX,
+        y: headY
+    };
+
+    // COLLISION
+    for(let i = 0; i < snake.length; i++){
+
+        if(newHead.x == snake[i].x &&
+           newHead.y == snake[i].y){
+
+            gameOver();
+        }
+    }
+
+    snake.unshift(newHead);
+}
+
+// CONTROLS
+
+document.addEventListener("keydown", function(e){
+
+    if(e.key == "ArrowLeft" && direction != "RIGHT"){
+        direction = "LEFT";
+    }
+
+    else if(e.key == "ArrowUp" && direction != "DOWN"){
+        direction = "UP";
+    }
+
+    else if(e.key == "ArrowRight" && direction != "LEFT"){
+        direction = "RIGHT";
+    }
+
+    else if(e.key == "ArrowDown" && direction != "UP"){
+        direction = "DOWN";
+    }
+});
+
+</script>
+
+</body>
+</html>
